@@ -51,3 +51,28 @@ and `server`, preserving the original middleware order.
 webpack-dev-server is deliberately held at 5.x by an override: every current advisory against
 it is fixed only in the 5.x line, so going back to 4.x to regain compatibility would
 reintroduce six moderate advisories plus a high one in `webpack-dev-middleware`.
+
+## Why tar stays on 7.x
+
+`backend/package.json` pins `tar` to `^7.5.24`, the highest 7.x release. Do not raise it to
+8.x without reworking the two packages that use it — this was tried and reverted:
+
+- `node-gyp` pipes `tar.extract()` as the final stage of a `pipeline()` when it downloads
+  Node headers. tar 8's `extract()` returns a `Promise`, not a stream, so `node-gyp install`
+  dies with `TypeError: extract needs input or file` and no native module can build.
+- `sqlite3/deps/extract.js` calls `tar.extract({ sync: true, ... })`. tar 8 moved sync to
+  separate `extractSync`-style exports, so `sync: true` is now an ignored unknown option and
+  the call becomes async. Its cleanup step then runs too early and silently stops deleting
+  SQLite's `VERSION` file, which breaks source builds on case-insensitive filesystems.
+
+Neither node-gyp 13.1.0 nor the current sqlite3 has adopted tar 8, so there is no upstream
+fix to wait on yet. `npm audit` reports 19 advisories against tar 7, every one of them fixed
+only in 8.x. They are accepted deliberately: tar runs only at build time here, extracting
+Node's official headers tarball (checksum-verified against `SHASUMS256.txt`) and the SQLite
+amalgamation. No attacker-controlled archive passes through it.
+
+`tar` appears in `npm audit` under more than one path because the override resolves it
+separately under `node-gyp` and `sqlite3` rather than hoisting. That is one advisory counted
+repeatedly, not several problems.
+
+Revisit when node-gyp ships tar 8 support.
