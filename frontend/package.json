@@ -99,7 +99,7 @@
     "body-parser": "^1.20.9",
     "fast-uri": "^3.1.9",
     "immutable": "^5.1.9",
-    "websocket-driver": "^0.7.5",
+    "websocket-driver": "^0.8.1",
     "follow-redirects": "^1.16.2",
     "uuid": "^14.0.0",
     "shell-quote": "^1.12.0",
